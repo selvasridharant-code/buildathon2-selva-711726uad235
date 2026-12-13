@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Quiz Mode — Study Hub{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>🎯 Real Quiz Mode</h1>
+    <p style="color: var(--muted); margin-bottom: 18px;">
+      Answers are hidden! Type your answers below and submit to check your score.
+    </p>
+
+    {% if score is not none %}
+      <div class="score-banner">
+        <div>
+          <div style="font-size: 0.9rem; color: #a7f3d0; font-weight: 600;">Your Quiz Result</div>
+          <div class="score-big">{{ score }} / {{ total }}</div>
+        </div>
+        <a class="btn" href="{{ url_for('quiz') }}">🔄 Try Again</a>
+      </div>
+
+      {% for r in results %}
+        <div class="quiz-question-card">
+          <div class="quiz-q-title">Q{{ loop.index }}. {{ r.q }}</div>
+          <div style="margin-top: 8px;">
+            {% if r.correct %}
+              <span class="result-badge ok">✅ Correct</span>
+            {% else %}
+              <span class="result-badge bad">❌ Needs Review</span>
+            {% endif %}
+          </div>
+          <div style="font-size: 0.9rem; color: var(--muted);">
+            <strong>Your answer:</strong> {{ r.user_ans }}<br>
+            <strong>Expected answer:</strong> <span style="color: #e2e8f0;">{{ r.expected }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    {% elif cards %}
+      <form action="{{ url_for('quiz') }}" method="post">
+        {% for c in cards %}
+          <div class="quiz-question-card">
+            <div class="quiz-q-header">
+              <div class="quiz-q-title">Q{{ loop.index }}. {{ c.q }}</div>
+            </div>
+            <input type="text" name="answer_{{ loop.index0 }}" placeholder="Type your answer here..." autocomplete="off">
+          </div>
+        {% endfor %}
+        <button type="submit">Submit Quiz & Check Score →</button>
+      </form>
+    {% else %}
+      <p class="empty-state">No flashcards yet. Add a flashcard below to start your quiz!</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>➕ Add New Flashcard</h2>
+    <form class="inline-form" action="{{ url_for('add_card') }}" method="post">
+      <input type="text" name="q" placeholder="Enter question / topic" required>
+      <input type="text" name="a" placeholder="Enter expected answer" required>
+      <button type="submit">+ Add Card</button>
+    </form>
+
+    <h3 style="margin-top: 24px;">🗂️ Saved Flashcards ({{ cards|length }})</h3>
+    <ul class="item-list">
+      {% for c in cards %}
+        <li class="item-row">
+          <div>
+            <strong>{{ loop.index }}. {{ c.q }}</strong>
+            <details style="margin-top: 4px; color: var(--muted); font-size: 0.88rem;">
+              <summary style="cursor: pointer;">Reveal answer</summary>
+              <p style="margin: 6px 0 0; color: #e2e8f0;">{{ c.a }}</p>
+            </details>
+          </div>
+          <form action="{{ url_for('delete_card', idx=loop.index0) }}" method="post" style="margin:0;">
+            <button type="submit" class="btn-danger">Delete</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="empty-state">No flashcards saved yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

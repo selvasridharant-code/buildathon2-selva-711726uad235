@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Notes Q&A — Study Hub{% endblock %}
+
+{% block content %}
+  <div class="qa-grid">
+    <section class="card">
+      <div class="section-header">
+        <h1>📄 Class Notes / PDF Upload & Translate</h1>
+        <p>Upload your <strong>.txt</strong> or <strong>.pdf</strong> class notes and choose the language you understand best.</p>
+      </div>
+
+      <form id="uploadForm" class="inline-form" action="{{ url_for('notes_qa') }}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="upload">
+        <input id="noteFileInput" type="file" name="note_file" accept=".txt,.pdf" required>
+        <select name="lang" style="max-width: 210px;">
+          <option value="en" {% if selected_lang == 'en' %}selected{% endif %}>🌐 English</option>
+          <option value="ta" {% if selected_lang == 'ta' %}selected{% endif %}>🇮🇳 Tamil (தமிழ்)</option>
+          <option value="tanglish" {% if selected_lang == 'tanglish' %}selected{% endif %}>✨ Tanglish</option>
+          <option value="ml" {% if selected_lang == 'ml' %}selected{% endif %}>🇮🇳 Malayalam (മലയാളം)</option>
+        </select>
+        <button type="submit">⬆️ Upload & Preview</button>
+      </form>
+
+      {% if translated_preview %}
+        <div class="qa-answer" style="margin-top: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <div class="qa-source" style="margin-bottom:0;">🌐 Translated Preview — {{ preview_filename }}</div>
+            <button type="button" class="btn-listen" onclick="speakText(this, '{{ selected_lang }}')" data-text="{{ translated_preview|e }}">🔊 Listen</button>
+          </div>
+          <div style="white-space: pre-wrap;">{{ translated_preview }}</div>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>🔍 Ask a Question from Your Notes</h2>
+        <p>Uploaded files stay saved below — select a file, choose your language, and ask away!</p>
+      </div>
+      <form class="inline-form" action="{{ url_for('notes_qa') }}" method="post">
+        <input type="hidden" name="action" value="ask">
+        <input type="text" name="question" value="{{ question }}" placeholder="Ask a question (e.g. What is Flask?)" required>
+        <select name="doc_idx" style="max-width: 230px;">
+          <option value="all" {% if selected_doc == 'all' %}selected{% endif %}>📚 All Uploaded Files ({{ docs|length }})</option>
+          {% for doc in docs %}
+            <option value="{{ loop.index0 }}" {% if selected_doc == loop.index0|string %}selected{% endif %}>📄 {{ doc.filename }}</option>
+          {% endfor %}
+        </select>
+        <select name="lang" style="max-width: 200px;">
+          <option value="en" {% if selected_lang == 'en' %}selected{% endif %}>🌐 English</option>
+          <option value="ta" {% if selected_lang == 'ta' %}selected{% endif %}>🇮🇳 Tamil (தமிழ்)</option>
+          <option value="tanglish" {% if selected_lang == 'tanglish' %}selected{% endif %}>✨ Tanglish</option>
+          <option value="ml" {% if selected_lang == 'ml' %}selected{% endif %}>🇮🇳 Malayalam (മലയാളം)</option>
+        </select>
+        <button type="submit">Find Answer →</button>
+      </form>
+
+      {% if answers is not none %}
+        <h3 style="margin-top: 18px;">💡 Matching Answers</h3>
+        {% if answers %}
+          {% for ans in answers %}
+            <div class="qa-answer">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+                <div class="qa-source" style="margin-bottom:0;">📄 Source: {{ ans.filename }} (Relevance: {{ ans.score }})</div>
+                <button type="button" class="btn-listen" onclick="speakText(this, '{{ selected_lang }}')" data-text="{{ ans.text|e }}">🔊 Listen</button>
+              </div>
+              <div style="font-weight: 600;">{{ ans.text }}</div>
+              {% if ans.original and ans.original != ans.text %}
+                <div style="font-size: 0.82rem; color: var(--muted); margin-top: 6px;">
+                  Original: {{ ans.original }}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="empty-state">No matching answer found in your uploaded notes. Try different keywords or upload more notes!</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>📚 Uploaded Study Files ({{ docs|length }})</h2>
+        <p>Translate any saved file preview or delete old files.</p>
+      </div>
+      <ul class="item-list">
+        {% for doc in docs %}
+          <li class="item-row" style="flex-wrap: wrap;">
+            <div>
+              <strong>📄 {{ doc.filename }}</strong>
+              <div style="font-size: 0.82rem; color: var(--muted); margin-top: 2px;">
+                Uploaded: {{ doc.uploaded_at }} · {{ doc.content|length }} characters
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <form action="{{ url_for('generate_flashcards', doc_idx=loop.index0) }}" method="post" style="margin:0;">
+                <button type="submit" class="btn-flashgen">⚡ Flashcards</button>
+              </form>
+              <form action="{{ url_for('notes_qa') }}" method="post" style="display:flex; gap:6px; margin:0;">
+                <input type="hidden" name="action" value="translate_doc">
+                <input type="hidden" name="doc_idx" value="{{ loop.index0 }}">
+                <select name="lang" style="min-width: 130px; padding: 7px 10px; font-size: 0.84rem;">
+                  <option value="en">English</option>
+                  <option value="ta">Tamil</option>
+                  <option value="tanglish">Tanglish</option>
+                  <option value="ml">Malayalam</option>
+                </select>
+                <button type="submit" style="padding: 7px 12px; font-size: 0.84rem;">Translate</button>
+              </form>
+              <form action="{{ url_for('delete_doc', idx=loop.index0) }}" method="post" style="margin:0;">
+                <button type="submit" class="btn-danger">Delete</button>
+              </form>
+            </div>
+          </li>
+        {% else %}
+          <li class="empty-state">No files uploaded yet. Upload a .txt or .pdf file above!</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("noteFileInput");
+    const uploadForm = document.getElementById("uploadForm");
+    if (fileInput && uploadForm) {
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length > 0) {
+          uploadForm.submit();
+        }
+      });
+    }
+
+    let activeSpeakBtn = null;
+    function speakText(btn, lang) {
+      if (!("speechSynthesis" in window)) {
+        alert("Text-to-Speech is not supported in this browser.");
+        return;
+      }
+      if (window.speechSynthesis.speaking && activeSpeakBtn === btn) {
+        window.speechSynthesis.cancel();
+        btn.textContent = "🔊 Listen";
+        activeSpeakBtn = null;
+        return;
+      }
+      window.speechSynthesis.cancel();
+      if (activeSpeakBtn) activeSpeakBtn.textContent = "🔊 Listen";
+
+      const utter = new SpeechSynthesisUtterance(btn.dataset.text || "");
+      const langMap = { en: "en-US", ta: "ta-IN", ml: "ml-IN", tanglish: "en-IN" };
+      utter.lang = langMap[lang] || "en-US";
+      utter.onend = () => {
+        btn.textContent = "🔊 Listen";
+        activeSpeakBtn = null;
+      };
+      activeSpeakBtn = btn;
+      btn.textContent = "⏹ Stop";
+      window.speechSynthesis.speak(utter);
+    }
+  </script>
+{% endblock %}

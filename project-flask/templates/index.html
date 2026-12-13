@@ -1,23 +1,216 @@
 {% extends "base.html" %}
+{% block title %}Dashboard — Study Hub{% endblock %}
 
 {% block content %}
-  <!-- TODO: your page title and description -->
-  <h1>🚀 My Project</h1>
-  <p>TODO: say in one sentence what your website does.</p>
+  <section class="hero-banner">
+    <div>
+      <h1>Welcome back to Study Hub 🚀</h1>
+      <p>Focus with Pomodoro, track upcoming exams, earn study badges, and master your notes.</p>
+    </div>
+    <span class="badge-save">💾 Auto-saved to data.json</span>
+  </section>
 
-  <!-- A form: name="item" is what Flask reads with request.form.get("item") -->
-  <form action="{{ url_for('add') }}" method="post">
-    <input type="text" name="item" placeholder="Type something" required>
-    <button type="submit">Add</button>
-  </form>
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Study Notes</div>
+      <div class="stat-value">{{ items|length }}</div>
+      <span class="stat-link">Saved permanently</span>
+    </div>
 
-  <!-- Show the list (a Python loop inside HTML) -->
-  <h2>Items ({{ items|length }})</h2>
-  <ul>
-    {% for item in items %}
-      <li>{{ item }}</li>
-    {% else %}
-      <li>Nothing yet. Add something above!</li>
-    {% endfor %}
-  </ul>
+    <div class="stat-card">
+      <div class="stat-label">Flashcards</div>
+      <div class="stat-value">{{ cards_count }}</div>
+      <a class="stat-link" href="{{ url_for('quiz') }}">Start Quiz Mode →</a>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Uploaded Docs</div>
+      <div class="stat-value">{{ docs_count }}</div>
+      <a class="stat-link" href="{{ url_for('notes_qa') }}">Upload & Ask Q&A →</a>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Best Quiz Score</div>
+      <div class="stat-value">
+        {% if quiz_stats.best_total > 0 %}
+          {{ quiz_stats.best_score }}/{{ quiz_stats.best_total }}
+        {% else %}
+          --
+        {% endif %}
+      </div>
+      <span class="stat-link">{{ quiz_stats.attempts }} quiz attempt(s)</span>
+    </div>
+  </section>
+
+  <div class="dash-grid">
+    <!-- Pomodoro Study Timer -->
+    <section class="card">
+      <div class="section-header">
+        <h2>⏱️ Pomodoro Study Timer</h2>
+        <p>Stay focused for 25 minutes, then take a 5-minute break.</p>
+      </div>
+      <div class="pomodoro-box">
+        <div class="pomo-tabs">
+          <button type="button" class="pomo-mode-btn active" id="focusModeBtn" onclick="setPomoMode(25, 'focus')">25m Focus</button>
+          <button type="button" class="pomo-mode-btn" id="breakModeBtn" onclick="setPomoMode(5, 'break')">5m Break</button>
+        </div>
+        <div class="pomo-timer" id="pomoDisplay">25:00</div>
+        <div class="pomo-controls">
+          <button type="button" id="pomoStartBtn" onclick="togglePomo()">▶ Start</button>
+          <button type="button" class="btn-secondary" onclick="resetPomo()">↻ Reset</button>
+        </div>
+        <p id="pomoStatus" style="font-size: 0.84rem; color: var(--muted); margin-top: 12px;">
+          Completed Focus Sessions: <strong id="pomoCount">{{ gamification.pomodoros }}</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- Study Streak & Badges -->
+    <section class="card">
+      <div class="section-header">
+        <h2>🏆 Study Streak & Badges</h2>
+        <p>Earn points by adding notes, taking quizzes, and completing focus sessions.</p>
+      </div>
+      <div class="streak-row">
+        <span class="streak-pill">🔥 <span id="streakCount">{{ gamification.streak }}</span>-Day Streak</span>
+        <span class="streak-pill">⭐ <span id="pointsCount">{{ gamification.points }}</span> Points</span>
+      </div>
+      <div class="badges-grid">
+        {% for b in badges %}
+          <div class="badge-item {% if b.unlocked %}unlocked{% endif %}">
+            <div class="badge-icon">{{ b.icon }}</div>
+            <div class="badge-name">{{ b.name }}</div>
+            <div class="badge-desc">{{ b.desc }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- Exam Countdown & Timetable -->
+  <section class="card">
+    <div class="section-header">
+      <h2>📅 Exam Countdown & Timetable</h2>
+      <p>Add your upcoming exams to track how many days are left.</p>
+    </div>
+    <form class="inline-form" action="{{ url_for('add_exam') }}" method="post">
+      <input type="text" name="subject" placeholder="Subject name (e.g. Data Structures)" required>
+      <input type="date" name="exam_date" required style="max-width: 210px;">
+      <button type="submit">+ Add Exam</button>
+    </form>
+
+    <ul class="item-list">
+      {% for ex in exams %}
+        <li class="item-row">
+          <div>
+            <strong>📘 {{ ex.subject }}</strong>
+            <span style="color: var(--muted); font-size: 0.85rem; margin-left: 8px;">{{ ex.date }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            {% if ex.days_left is not none %}
+              {% if ex.days_left > 0 %}
+                <span class="days-pill {% if ex.days_left <= 3 %}urgent{% endif %}">{{ ex.days_left }} day(s) left</span>
+              {% elif ex.days_left == 0 %}
+                <span class="days-pill urgent">Exam Today!</span>
+              {% else %}
+                <span class="days-pill">Completed</span>
+              {% endif %}
+            {% endif %}
+            <form action="{{ url_for('delete_exam', idx=ex.idx) }}" method="post" style="margin:0;">
+              <button type="submit" class="btn-danger">Delete</button>
+            </form>
+          </div>
+        </li>
+      {% else %}
+        <li class="empty-state">No exams scheduled yet. Add your next exam above!</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <!-- Quick Study Notes & Goals -->
+  <section class="card">
+    <div class="section-header">
+      <h2>📝 Quick Study Notes & Goals</h2>
+      <p>Jot down topics to revise today.</p>
+    </div>
+    <form class="inline-form" action="{{ url_for('add') }}" method="post">
+      <input type="text" name="item" placeholder="Add a study note, topic, or reminder..." required>
+      <button type="submit">+ Add Note</button>
+    </form>
+
+    <ul class="item-list">
+      {% for item in items %}
+        <li class="item-row">
+          <span>📌 {{ item }}</span>
+          <form action="{{ url_for('delete_item', idx=loop.index0) }}" method="post" style="margin:0;">
+            <button type="submit" class="btn-danger">Delete</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="empty-state">No study notes yet. Add your first note above!</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <script>
+    let pomoMode = "focus";
+    let pomoSeconds = 25 * 60;
+    let pomoInterval = null;
+
+    function renderPomo() {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, "0");
+      const s = String(pomoSeconds % 60).padStart(2, "0");
+      document.getElementById("pomoDisplay").textContent = `${m}:${s}`;
+    }
+
+    function setPomoMode(minutes, mode) {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoMode = mode;
+      pomoSeconds = minutes * 60;
+      document.getElementById("pomoStartBtn").textContent = "▶ Start";
+      document.getElementById("focusModeBtn").classList.toggle("active", mode === "focus");
+      document.getElementById("breakModeBtn").classList.toggle("active", mode === "break");
+      renderPomo();
+    }
+
+    function togglePomo() {
+      const btn = document.getElementById("pomoStartBtn");
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.textContent = "▶ Resume";
+        return;
+      }
+      btn.textContent = "⏸ Pause";
+      pomoInterval = setInterval(async () => {
+        if (pomoSeconds > 0) {
+          pomoSeconds--;
+          renderPomo();
+        } else {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          btn.textContent = "▶ Start";
+          if (pomoMode === "focus") {
+            const res = await fetch("{{ url_for('pomodoro_complete') }}", { method: "POST" });
+            if (res.ok) {
+              const data = await res.json();
+              document.getElementById("pomoCount").textContent = data.pomodoros;
+              document.getElementById("pointsCount").textContent = data.points;
+              document.getElementById("streakCount").textContent = data.streak;
+            }
+            alert("🎉 25-minute Focus Session complete! +15 Study Points earned!");
+            setPomoMode(5, "break");
+          } else {
+            alert("⏰ Break over! Ready for the next focus session?");
+            setPomoMode(25, "focus");
+          }
+        }
+      }, 1000);
+    }
+
+    function resetPomo() {
+      setPomoMode(pomoMode === "focus" ? 25 : 5, pomoMode);
+    }
+  </script>
 {% endblock %}

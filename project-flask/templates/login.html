@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Study Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+    <div class="floating-icons">
+      <span>📚</span>
+      <span>🚀</span>
+      <span>💡</span>
+      <span>🎯</span>
+      <span>✨</span>
+      <span>📝</span>
+    </div>
+  </div>
+
+  <main class="login-wrapper">
+    <section class="login-card">
+      <div class="brand">
+        <div class="brand-logo">🚀</div>
+        <h1>Study Hub</h1>
+        <p>Sign in to continue your learning journey</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Mode Switcher -->
+      <div class="tabs {% if request.args.get('mode') == 'register' %}register-active{% endif %}" id="authTabs">
+        <div class="tab-indicator"></div>
+        <button type="button" class="tab-btn {% if request.args.get('mode') != 'register' %}active{% endif %}" data-tab="login">Sign In</button>
+        <button type="button" class="tab-btn {% if request.args.get('mode') == 'register' %}active{% endif %}" data-tab="register">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="loginForm" class="auth-form {% if request.args.get('mode') == 'register' %}hidden{% endif %}" action="{{ url_for('login') }}" method="post">
+        <div class="input-group">
+          <label for="login-email">Email ID</label>
+          <div class="input-box">
+            <span class="input-icon">📧</span>
+            <input id="login-email" type="email" name="email" placeholder="Enter your email ID" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="login-password">Password</label>
+          <div class="input-box">
+            <span class="input-icon">🔒</span>
+            <input id="login-password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+            <button type="button" class="toggle-pw" aria-label="Toggle password visibility" data-target="login-password">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Sign In to Study Hub →</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form {% if request.args.get('mode') != 'register' %}hidden{% endif %}" action="{{ url_for('register') }}" method="post">
+        <div class="input-group">
+          <label for="reg-email">Email ID</label>
+          <div class="input-box">
+            <span class="input-icon">✉️</span>
+            <input id="reg-email" type="email" name="email" placeholder="e.g. you@studyhub.com" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="reg-password">Create Password</label>
+          <div class="input-box">
+            <span class="input-icon">🔑</span>
+            <input id="reg-password" type="password" name="password" placeholder="Create a password" required autocomplete="new-password">
+            <button type="button" class="toggle-pw" aria-label="Toggle password visibility" data-target="reg-password">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Create Account & Start →</button>
+      </form>
+
+      <div class="demo-box">
+        <span>Demo: <strong>student@studyhub.com</strong> / <strong>study123</strong></span>
+        <button type="button" class="demo-btn" id="fillDemoBtn">Auto-fill Demo</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tabsContainer = document.getElementById("authTabs");
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.tab;
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        if (mode === "register") {
+          tabsContainer.classList.add("register-active");
+          loginForm.classList.add("hidden");
+          registerForm.classList.remove("hidden");
+        } else {
+          tabsContainer.classList.remove("register-active");
+          registerForm.classList.add("hidden");
+          loginForm.classList.remove("hidden");
+        }
+      });
+    });
+
+    document.querySelectorAll(".toggle-pw").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        btn.textContent = isHidden ? "🙈" : "👁️";
+      });
+    });
+
+    document.getElementById("fillDemoBtn").addEventListener("click", () => {
+      tabButtons[0].click();
+      document.getElementById("login-email").value = "student@studyhub.com";
+      document.getElementById("login-password").value = "study123";
+    });
+  </script>
+</body>
+</html>

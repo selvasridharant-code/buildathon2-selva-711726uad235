@@ -3,21 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- TODO: your project name -->
-  <title>{% block title %}My Project{% endblock %}</title>
+  <title>{% block title %}Study Hub{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <!-- Navigation bar: shown on every page -->
-  <nav>
-    <strong>🚀 My Project</strong>
-    <a href="{{ url_for('home') }}">Home</a>
-    <a href="{{ url_for('about') }}">About</a>
-    <!-- TODO: add links to your new pages -->
+  <nav class="navbar">
+    <div class="nav-left">
+      <a class="brand-title" href="{{ url_for('home') }}">🚀 Study Hub</a>
+      <div class="nav-links">
+        <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}active{% endif %}">Dashboard</a>
+        <a href="{{ url_for('quiz') }}" class="{% if request.endpoint == 'quiz' %}active{% endif %}">🎯 Quiz Mode</a>
+        <a href="{{ url_for('notes_qa') }}" class="{% if request.endpoint == 'notes_qa' %}active{% endif %}">📄 Notes Q&A</a>
+        <a href="{{ url_for('about') }}" class="{% if request.endpoint == 'about' %}active{% endif %}">About</a>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      {% if session.get('user') %}
+        <span class="user-pill">{{ session.get('user') }}</span>
+        <a class="logout-btn" href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a class="btn" href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </div>
   </nav>
 
-  <main class="card">
-    <!-- Each page puts its own content here -->
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     {% block content %}{% endblock %}
   </main>
 </body>

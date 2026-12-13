@@ -1,0 +1,38 @@
+{
+  "users": {
+    "student@studyhub.com": "study123",
+    "selva@studyhub.com": "studyhub"
+  },
+  "items": [
+    "Revise Flask routing and Jinja2 templates",
+    "Practice 5 flashcards before sleep"
+  ],
+  "cards": [
+    {
+      "q": "What is Flask?",
+      "a": "Flask is a lightweight Python web framework used for building web apps and APIs."
+    },
+    {
+      "q": "Which folder stores HTML files in Flask?",
+      "a": "templates"
+    }
+  ],
+  "docs": [],
+  "exams": [
+    {
+      "subject": "Python",
+      "date": "2027-07-28"
+    }
+  ],
+  "quiz_stats": {
+    "best_score": 0,
+    "best_total": 0,
+    "attempts": 0
+  },
+  "gamification": {
+    "points": 15,
+    "streak": 1,
+    "last_active": "2026-12-13",
+    "pomodoros": 0
+  }
+}

@@ -1,13 +1,15 @@
 # 🚀 Project Name
-
+Study hub
 > **One sentence:** what does it do, and who is it for?
+Students used to get answer from it
 
 **Tool:** Flask · **Made by:** Your Name (Register No.) · **Event:** Buildathon 2
+Made by T.Selvasridharan and Register number: 711726UAD235
 
 ## ✨ Features
-- Feature 1
-- Feature 2
-- Feature 3
+- Feature 1-Thought list
+- Feature 2-Interactive Flashcards
+- Feature 3-Add new flashcards
 
 ## ▶️ How to run
 ```powershell
@@ -19,10 +21,12 @@ python app.py
 ```
 
 ## 📸 Screenshot
-![screenshot](screenshot.png)
-
+![screenshot]![alt text](image.png)
 ## 🧠 What I learned
+I learned how flask framework is working
 - ...
 
 ## 🔮 What I'd add next
+Class PDF/PPT upload & AI Q&A, Quiz score tracking , database
+
 - ...
